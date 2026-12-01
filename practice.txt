@@ -1,4 +1,0 @@
-Line A
-Line A - fixed
-Line B
-Line B - fixed
