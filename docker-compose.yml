@@ -1,0 +1,100 @@
+# Local environment: the whole system on one laptop.
+#   docker compose up --build -d     then open http://localhost:8080
+#
+# Each block below becomes an ECS *service* in phase 2. The settings map
+# almost 1:1: image -> task definition image, environment -> environment /
+# secrets, healthcheck -> container healthCheck, deploy.resources -> task
+# cpu/memory, networks -> security groups.
+name: retirewell
+
+# YAML anchor: settings shared by the three services that use the database.
+x-db-service: &db-service
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  networks: [app, data]
+  deploy:
+    resources:
+      limits: { cpus: "0.50", memory: 256M }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: retire
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}   # from .env; on AWS: Secrets Manager
+      POSTGRES_DB: retire
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # named volume: data survives `docker compose down`
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retire -d retire"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]                      # only services on "data" can reach the DB
+
+  accounts:
+    <<: *db-service
+    build: ./services/accounts
+    image: retirewell/accounts:local
+    environment:
+      DATABASE_URL: postgresql://retire:${POSTGRES_PASSWORD:-localdev}@postgres:5432/retire
+
+  contributions:
+    <<: *db-service
+    build: ./services/contributions
+    image: retirewell/contributions:local
+    environment:
+      DATABASE_URL: postgresql://retire:${POSTGRES_PASSWORD:-localdev}@postgres:5432/retire
+      ACCOUNTS_URL: http://accounts:8000
+      EMPLOYER_MATCH_RATE: "0.5"
+
+  portfolio:
+    <<: *db-service
+    build: ./services/portfolio
+    image: retirewell/portfolio:local
+    environment:
+      DATABASE_URL: postgresql://retire:${POSTGRES_PASSWORD:-localdev}@postgres:5432/retire
+
+  projections:
+    build: ./services/projections
+    image: retirewell/projections:local
+    restart: unless-stopped
+    environment:
+      ACCOUNTS_URL: http://accounts:8000
+      CONTRIBUTIONS_URL: http://contributions:8000
+      PORTFOLIO_URL: http://portfolio:8000
+    networks: [app]                       # stateless: no access to the DB at all
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  web:
+    build: ./services/web
+    image: retirewell/web:local
+    restart: unless-stopped
+    ports:
+      - "8080:8080"                       # the ONLY port published to your machine
+    depends_on:
+      accounts:      { condition: service_healthy }
+      contributions: { condition: service_healthy }
+      portfolio:     { condition: service_healthy }
+      projections:   { condition: service_healthy }
+    networks: [edge, app]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+
+# Three networks = three trust zones (on AWS these become security groups):
+#   edge: the outside world talks only to web
+#   app:  web <-> the four services
+#   data: only services that own data can reach Postgres
+networks:
+  edge:
+  app:
+  data:
+
+volumes:
+  pgdata:

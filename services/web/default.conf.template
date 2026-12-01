@@ -1,0 +1,35 @@
+# nginx reverse proxy. At container start the nginx image runs envsubst on this
+# template, replacing ${ACCOUNTS_URL} etc. with environment variables. The same
+# image therefore works locally (docker-compose DNS) and on ECS (Service
+# Connect DNS) without rebuilding.
+
+server {
+    listen 8080;              # unprivileged port: the container doesn't run as root
+    server_tokens off;        # don't advertise the nginx version
+    root /usr/share/nginx/html;
+
+    # Load balancer health check target. Answers locally, never touches backends.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    proxy_set_header Host              $host;
+    proxy_set_header X-Request-ID      $request_id;   # start the trace here
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout    10s;
+
+    # /api/accounts/1  ->  http://accounts:8000/accounts/1
+    location /api/accounts      { rewrite ^/api(/.*)$ $1 break; proxy_pass ${ACCOUNTS_URL}; }
+    location /api/contributions { rewrite ^/api(/.*)$ $1 break; proxy_pass ${CONTRIBUTIONS_URL}; }
+    location /api/funds         { rewrite ^/api(/.*)$ $1 break; proxy_pass ${PORTFOLIO_URL}; }
+    location /api/allocations   { rewrite ^/api(/.*)$ $1 break; proxy_pass ${PORTFOLIO_URL}; }
+    location /api/projections   { rewrite ^/api(/.*)$ $1 break; proxy_pass ${PROJECTIONS_URL}; }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
