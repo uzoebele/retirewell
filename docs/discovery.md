@@ -22,7 +22,7 @@ What the discovery meeting decided, and what DevOps builds from it.
 | Language | Python 3.12 (FastAPI); web on nginx |
 | Database | PostgreSQL 16 |
 | Source control | Git, hosted on GitHub |
-| Cloud | AWS, region us-east-1 |
+| Cloud | AWS, region eu-west-2 (London): the TLS certificate is in ACM there |
 | Containers run on | ECS with Fargate |
 | Image registry | ECR |
 | Infrastructure as Code | Terraform |
