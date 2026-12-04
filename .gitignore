@@ -6,4 +6,5 @@ __pycache__/
 .terraform/
 *.tfstate
 *.tfstate.*
+infra/account/build/
 practice.txt
