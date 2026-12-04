@@ -26,7 +26,7 @@ What the discovery meeting decided, and what DevOps builds from it.
 | Containers run on | ECS with Fargate |
 | Image registry | ECR |
 | Infrastructure as Code | Terraform |
-| CI/CD | Jenkins |
+| CI/CD | GitHub Actions first, then Jenkins |
 | Environments | dev, prod |
 
 ## Data and security
