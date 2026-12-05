@@ -14,6 +14,11 @@ variable "alert_email" {
   default     = ""
 }
 
+variable "github_repo" {
+  description = "GitHub repo allowed to use the CI role, as owner/name."
+  type        = string
+}
+
 variable "slack_workspace_id" {
   description = "Slack workspace (team) ID authorised in the AWS chat connector console, starts with T."
   type        = string
