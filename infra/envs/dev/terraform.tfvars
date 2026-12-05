@@ -18,6 +18,11 @@ db_instance_class = "db.t4g.micro"
 db_multi_az       = false
 redis_node_type   = "cache.t4g.micro"
 
+# Slack alerts. IDs are not secrets: they can't be used to post without the
+# connector, which only our AWS account controls.
+slack_workspace_id = "T0CPGT50FDG"
+slack_channel_id   = "C0CPLQ9G2RJ" # #retirewell-alerts
+
 # Dev runs Valkey (open-source Redis fork, ~20% cheaper). Prod will run Redis OSS.
 cache_engine         = "valkey"
 cache_engine_version = "8.0"

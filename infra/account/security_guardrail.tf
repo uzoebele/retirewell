@@ -1,4 +1,6 @@
-# EventBridge: the "if" half.
+# Security guardrail, the "if" half (an EventBridge rule). Account-wide on
+# purpose: a security group change doesn't belong to dev or prod, so one
+# guard watches them all. Per-environment alerts live in envs/<env>/eventbridge.tf.
 #
 # IF   CloudTrail records someone adding an inbound security group rule
 # THEN run the guardrail Lambda (lambda.tf), which removes it if it opens
