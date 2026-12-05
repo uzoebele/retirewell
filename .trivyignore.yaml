@@ -1,0 +1,49 @@
+# Trivy findings in our Terraform that we reviewed and ACCEPTED, with the reason.
+# The CI scan reads this file (--ignorefile .trivyignore.yaml). Every entry
+# expires, so it gets reviewed again instead of being ignored forever.
+# Anything not listed here still fails the pipeline.
+
+misconfigurations:
+  - id: AWS-0053 # Load balancer is exposed to the internet
+    paths:
+      - "infra/envs/dev/alb.tf"
+    statement: >-
+      Intended: the ALB is the public front door of the website. Protected by
+      HTTPS only, Cognito login on every path except /healthz, and WAF.
+    expired_at: 2027-06-30
+
+  - id: AWS-0104 # Security group allows unrestricted egress
+    paths:
+      - "infra/envs/dev/security_groups.tf"
+    statement: >-
+      Dev only. Tasks need ECR, Secrets Manager and CloudWatch through the NAT
+      gateway, and the ALB must reach Cognito over HTTPS to log users in.
+      Prod hardening: VPC interface endpoints and per-destination rules.
+    expired_at: 2027-03-31
+
+  - id: AWS-0095 # SNS topic not encrypted
+    paths:
+      - "infra/envs/dev/cloudwatch.tf"
+      - "infra/account/sns.tf"
+    statement: >-
+      Alerts contain no customer data. Encryption needs a customer-managed KMS
+      key whose policy lets CloudWatch and EventBridge publish; planned for prod.
+    expired_at: 2027-03-31
+
+  - id: AWS-0132 # S3 encryption should use a customer-managed key
+    paths:
+      - "infra/account/cloudtrail.tf"
+      - "infra/bootstrap/main.tf"
+    statement: >-
+      Buckets are encrypted at rest with S3-managed keys (SSE-S3). A
+      customer-managed KMS key is planned for prod (key control, revocation,
+      key-usage audit in CloudTrail).
+    expired_at: 2027-03-31
+
+  - id: AWS-0015 # CloudTrail should use a customer-managed key
+    paths:
+      - "infra/account/cloudtrail.tf"
+    statement: >-
+      Log files are encrypted with S3-managed keys and protected by log file
+      validation. Customer-managed KMS key planned with the log-archive account.
+    expired_at: 2027-03-31
