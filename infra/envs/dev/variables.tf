@@ -84,6 +84,22 @@ variable "alert_email" {
   default     = ""
 }
 
+variable "slack_workspace_id" {
+  description = "Slack workspace (team) ID authorised in the AWS chat connector console, starts with T."
+  type        = string
+}
+
+variable "slack_channel_id" {
+  description = "Slack channel ID for alerts, starts with C. In Slack: channel name > About > bottom of the panel."
+  type        = string
+}
+
+variable "chatbot_region" {
+  description = "Region for the Slack connector config. Its API isn't available in every region (not eu-west-2)."
+  type        = string
+  default     = "us-east-2"
+}
+
 variable "db_multi_az" {
   description = "Keep a standby database in a second AZ (recommended for prod)."
   type        = bool
