@@ -10,8 +10,9 @@ hosted_zone        = "migrationent-lab.click"
 certificate_domain = "*.migrationent-lab.click"
 app_domain         = "retirewell-dev.migrationent-lab.click"
 
-# Placeholder. Jenkins overrides it on every deploy: -var image_tag=<git sha>
-image_tag = "initial"
+# The image version running in dev: a commit SHA the pipeline pushed to ECR.
+# Git is the source of truth, so deploying = changing this line in a PR.
+image_tag = "5f328c8"
 
 desired_count     = 1
 db_instance_class = "db.t4g.micro"
