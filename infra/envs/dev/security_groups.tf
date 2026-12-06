@@ -80,7 +80,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_app" {
   from_port                    = 8000
   to_port                      = 8000
   ip_protocol                  = "tcp"
-  description                  = "Service to service (e.g. projections -> accounts)"
+  description                  = "Service to service (e.g. projections to accounts)"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "db_from_app" {

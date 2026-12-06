@@ -15,7 +15,7 @@ variable "alert_email" {
 }
 
 variable "github_repo" {
-  description = "GitHub repo allowed to use the CI role, as owner/name."
+  description = "GitHub repo allowed to use the CI role, exactly as GitHub's OIDC token names it: owner@ownerId/name@repoId."
   type        = string
 }
 
