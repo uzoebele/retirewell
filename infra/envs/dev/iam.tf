@@ -69,3 +69,20 @@ resource "aws_iam_role_policy_attachment" "ecs_infrastructure_lb" {
   role       = aws_iam_role.ecs_infrastructure_lb.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonECSInfrastructureRolePolicyForLoadBalancers"
 }
+
+# Our production rule has a Cognito login step. To edit a rule like that, AWS
+# checks the editor can read the Cognito app client; the managed policy above
+# doesn't include it (the first blue/green deploy failed with AccessDenied).
+resource "aws_iam_role_policy" "ecs_infrastructure_lb_cognito" {
+  name = "read-cognito-client"
+  role = aws_iam_role.ecs_infrastructure_lb.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "cognito-idp:DescribeUserPoolClient"
+      Resource = aws_cognito_user_pool.main.arn
+    }]
+  })
+}

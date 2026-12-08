@@ -100,5 +100,6 @@ resource "aws_ecs_service" "web" {
     aws_ecs_service.backend,
     aws_lb_listener_rule.web,
     aws_iam_role_policy_attachment.ecs_infrastructure_lb,
+    aws_iam_role_policy.ecs_infrastructure_lb_cognito,
   ]
 }
