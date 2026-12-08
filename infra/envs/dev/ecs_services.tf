@@ -16,7 +16,7 @@ resource "aws_ecs_service" "backend" {
   # Rolling deploy: start new tasks before stopping old ones; if the new
   # version never becomes healthy, roll back automatically.
   deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 134
+  deployment_maximum_percent         = 200
   deployment_circuit_breaker {
     enable   = true
     rollback = true
@@ -54,7 +54,7 @@ resource "aws_ecs_service" "web" {
   launch_type     = "FARGATE"
 
   deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 134
+  deployment_maximum_percent         = 200
   deployment_circuit_breaker {
     enable   = true
     rollback = true

@@ -14,7 +14,7 @@ app_domain         = "retirewell-dev.migrationent-lab.click"
 # Git is the source of truth, so deploying = changing this line in a PR.
 image_tag = "1933ad2"
 
-desired_count     = 3
+desired_count     = 1
 db_instance_class = "db.t4g.micro"
 db_multi_az       = false
 redis_node_type   = "cache.t4g.micro"
