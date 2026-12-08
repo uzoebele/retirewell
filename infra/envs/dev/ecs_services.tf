@@ -54,10 +54,17 @@ resource "aws_ecs_service" "web" {
   launch_type     = "FARGATE"
 
   deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 200
+  deployment_maximum_percent         = 200 # blue/green needs room for a full green copy
   deployment_circuit_breaker {
     enable   = true
     rollback = true
+  }
+
+  # Blue/green instead of rolling: start a full green copy, shift traffic in
+  # one go, keep blue for the bake time so rollback is instant, then remove it.
+  deployment_configuration {
+    strategy             = "BLUE_GREEN"
+    bake_time_in_minutes = "5"
   }
 
   health_check_grace_period_seconds = 60
@@ -69,9 +76,16 @@ resource "aws_ecs_service" "web" {
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.web.arn
+    target_group_arn = aws_lb_target_group.web.arn # blue
     container_name   = "web"
     container_port   = 8080
+
+    advanced_configuration {
+      alternate_target_group_arn = aws_lb_target_group.web_green.arn
+      production_listener_rule   = aws_lb_listener_rule.web.arn
+      test_listener_rule         = aws_lb_listener_rule.healthz_no_auth.arn
+      role_arn                   = aws_iam_role.ecs_infrastructure_lb.arn
+    }
   }
 
   # Client only: web calls the backends by name but nobody calls web this way.
@@ -81,5 +95,10 @@ resource "aws_ecs_service" "web" {
   }
 
   # nginx looks up the backend names at startup, so they must exist first.
-  depends_on = [aws_ecs_service.backend, aws_lb_listener.https]
+  # The listener rules and the role's permissions must exist before ECS uses them.
+  depends_on = [
+    aws_ecs_service.backend,
+    aws_lb_listener_rule.web,
+    aws_iam_role_policy_attachment.ecs_infrastructure_lb,
+  ]
 }
