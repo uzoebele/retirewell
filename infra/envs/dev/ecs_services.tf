@@ -64,7 +64,7 @@ resource "aws_ecs_service" "web" {
   # one go, keep blue for the bake time so rollback is instant, then remove it.
   deployment_configuration {
     strategy             = "BLUE_GREEN"
-    bake_time_in_minutes = "5"
+    bake_time_in_minutes = "8"
   }
 
   health_check_grace_period_seconds = 60
