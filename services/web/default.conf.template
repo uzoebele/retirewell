@@ -12,7 +12,7 @@ server {
     location = /healthz {
         access_log off;
         default_type text/plain;
-        return 200 "ok - v4\n";
+        return 200 "ok - v5\n";
     }
 
     proxy_set_header Host              $host;
