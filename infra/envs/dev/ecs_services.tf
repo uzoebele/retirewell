@@ -63,8 +63,13 @@ resource "aws_ecs_service" "web" {
   # Blue/green instead of rolling: start a full green copy, shift traffic in
   # one go, keep blue for the bake time so rollback is instant, then remove it.
   deployment_configuration {
-    strategy             = "BLUE_GREEN"
+    strategy             = "CANARY"
     bake_time_in_minutes = "8"
+
+    canary_configuration {
+      canary_percent              = 10
+      canary_bake_time_in_minutes = "8"
+    }
   }
 
   health_check_grace_period_seconds = 60
