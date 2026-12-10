@@ -1,0 +1,33 @@
+#!/bin/bash
+# Runs ONCE, as root, the first time the controller boots.
+set -euxo pipefail
+
+# 1. Patch the OS, then install Java (Jenkins is a Java application).
+dnf -y update
+dnf -y install java-21-amazon-corretto-headless fontconfig
+
+# 2. Mount the separate data disk at /var/lib/jenkins (JENKINS_HOME).
+#    Terraform attaches it just after the instance starts, so wait for it.
+DEVICE=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_id}
+for i in $(seq 1 60); do
+  [ -e "$DEVICE" ] && break
+  sleep 5
+done
+
+# Format it only the very first time (a brand-new disk has no filesystem).
+# On a rebuilt controller the disk already holds Jenkins' data: keep it.
+if ! blkid "$DEVICE"; then
+  mkfs -t xfs "$DEVICE"
+fi
+
+mkdir -p /var/lib/jenkins
+UUID=$(blkid -s UUID -o value "$DEVICE")
+echo "UUID=$UUID /var/lib/jenkins xfs defaults,nofail 0 2" >> /etc/fstab
+mount -a
+
+# 3. Install Jenkins LTS from the official, signed package repository.
+curl -fsSL -o /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/rpm-stable/jenkins.repo
+dnf -y install jenkins
+
+chown -R jenkins:jenkins /var/lib/jenkins
+systemctl enable --now jenkins

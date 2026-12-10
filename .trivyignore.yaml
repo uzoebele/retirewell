@@ -21,6 +21,16 @@ misconfigurations:
       Prod hardening: VPC interface endpoints and per-destination rules.
     expired_at: 2027-03-31
 
+  - id: AWS-0104 # Security group allows unrestricted egress
+    paths:
+      - "infra/jenkins/security_groups.tf"
+    statement: >-
+      Jenkins controller egress is limited to HTTPS (443) but to any address:
+      OS patches, Jenkins plugins, GitHub and AWS APIs have no fixed IP ranges.
+      Hardening path: egress through a proxy/firewall with a domain allow-list,
+      and VPC interface endpoints for AWS services.
+    expired_at: 2027-03-31
+
   - id: AWS-0095 # SNS topic not encrypted
     paths:
       - "infra/envs/dev/cloudwatch.tf"
