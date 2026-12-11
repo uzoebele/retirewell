@@ -53,6 +53,8 @@ resource "aws_ecs_service" "web" {
   desired_count   = var.desired_count
   launch_type     = "FARGATE"
 
+  enable_execute_command = true # ECS Exec: shell into running tasks (uses SSM)
+
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200 # blue/green needs room for a full green copy
   deployment_circuit_breaker {
