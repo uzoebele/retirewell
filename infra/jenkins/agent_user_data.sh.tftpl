@@ -1,0 +1,63 @@
+#!/bin/bash
+# Runs ONCE, as root, the first time the agent boots.
+set -euxo pipefail
+
+# 1. Patch the OS, then install Java (Jenkins agent is a Java application).
+dnf -y update
+dnf -y install java-21-amazon-corretto-headless
+
+# 2. Install Docker (the agent builds images).
+dnf -y install docker
+usermod -aG docker ec2-user
+systemctl enable --now docker
+
+# 3. Install Terraform (the agent runs terraform plan/apply).
+TERRAFORM_VERSION="1.9.4"
+cd /tmp
+curl -fsSL -o terraform.zip https://releases.hashicorp.com/terraform/$${TERRAFORM_VERSION}/terraform_$${TERRAFORM_VERSION}_linux_amd64.zip
+unzip -o terraform.zip
+mv terraform /usr/local/bin/
+rm terraform.zip
+terraform version
+
+# 4. Install AWS CLI (the agent pushes to ECR and accesses S3).
+dnf -y install aws-cli
+
+# 5. Create the jenkins user (the agent runs as jenkins).
+useradd -m -s /bin/bash jenkins || true
+usermod -aG docker jenkins
+
+# 6. Download the Jenkins agent jar from the controller.
+# The jar is public (no auth needed).
+# tmp lives on the 30 GB disk: /tmp is a small RAM disk and Jenkins takes the
+# agent offline when its temp dir has under 1 GiB free.
+mkdir -p /home/jenkins/agent/tmp
+curl -fsSL -o /home/jenkins/agent/agent.jar http://${controller_ip}:8080/jnlpJars/agent.jar
+# 7. Fetch the node's connection secret from Parameter Store (put there by hand
+#    after creating the node in the Jenkins UI). Only the jenkins user can read it.
+aws ssm get-parameter --region ${aws_region} --name /retirewell/jenkins/agent-secret \
+  --with-decryption --query Parameter.Value --output text > /home/jenkins/agent/secret-file
+chown -R jenkins:jenkins /home/jenkins/agent
+chmod 600 /home/jenkins/agent/secret-file
+
+# 8. Run the agent as a service: it dials the controller and waits for jobs.
+cat > /etc/systemd/system/jenkins-agent.service << 'EOF'
+[Unit]
+Description=Jenkins Agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jenkins
+WorkingDirectory=/home/jenkins/agent
+ExecStart=/usr/bin/java -Djava.io.tmpdir=/home/jenkins/agent/tmp -jar agent.jar -url http://${controller_ip}:8080/ -secret @secret-file -name "Agent-1" -webSocket -workDir /home/jenkins/agent
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now jenkins-agent

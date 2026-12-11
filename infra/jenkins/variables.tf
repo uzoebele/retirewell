@@ -27,3 +27,8 @@ variable "jenkins_home_size_gb" {
   description = "Size of the separate disk that holds JENKINS_HOME (jobs, config, build history)."
   type        = number
 }
+
+variable "agent_instance_type" {
+  description = "EC2 size for the Jenkins agent. It runs builds (Docker, Terraform), so it needs more CPU."
+  type        = string
+}
