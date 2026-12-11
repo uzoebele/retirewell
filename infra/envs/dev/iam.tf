@@ -47,6 +47,27 @@ resource "aws_iam_role" "task" {
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
 }
 
+# ECS Exec: the SSM agent inside the container opens the shell tunnel.
+# It runs inside the task, so the permission goes on the TASK role.
+resource "aws_iam_role_policy" "task_ecs_exec" {
+  name = "ecs-exec"
+  role = aws_iam_role.task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "ssmmessages:CreateControlChannel",
+        "ssmmessages:CreateDataChannel",
+        "ssmmessages:OpenControlChannel",
+        "ssmmessages:OpenDataChannel",
+      ]
+      Resource = "*"
+    }]
+  })
+}
+
 # A third role, for blue/green: used by the ECS service itself (not a task)
 # to edit the load balancer's listener rules when it flips blue -> green.
 data "aws_iam_policy_document" "ecs_service_assume" {
