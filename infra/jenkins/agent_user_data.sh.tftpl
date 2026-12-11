@@ -4,7 +4,7 @@ set -euxo pipefail
 
 # 1. Patch the OS, then install Java (Jenkins agent is a Java application).
 dnf -y update
-dnf -y install java-21-amazon-corretto-headless
+dnf -y install java-21-amazon-corretto-headless git
 
 # 2. Install Docker (the agent builds images).
 dnf -y install docker
@@ -12,7 +12,7 @@ usermod -aG docker ec2-user
 systemctl enable --now docker
 
 # 3. Install Terraform (the agent runs terraform plan/apply).
-TERRAFORM_VERSION="1.9.4"
+TERRAFORM_VERSION="1.13.3" # match the laptop: dev needs >= 1.10 (S3 native locking)
 cd /tmp
 curl -fsSL -o terraform.zip https://releases.hashicorp.com/terraform/$${TERRAFORM_VERSION}/terraform_$${TERRAFORM_VERSION}_linux_amd64.zip
 unzip -o terraform.zip
