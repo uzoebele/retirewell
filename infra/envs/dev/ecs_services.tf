@@ -107,4 +107,9 @@ resource "aws_ecs_service" "web" {
     aws_iam_role_policy_attachment.ecs_infrastructure_lb,
     aws_iam_role_policy.ecs_infrastructure_lb_cognito,
   ]
+
+  # Auto scaling owns the task count now (autoscaling.tf), not Terraform.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
 }
