@@ -8,7 +8,12 @@ locals {
   # from Secrets Manager as PGPASSWORD, which the Postgres driver reads itself.
   database_url = "postgresql://${aws_db_instance.main.username}@${aws_db_instance.main.address}:5432/${aws_db_instance.main.db_name}?sslmode=require"
 
-  python_health = ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+  # Just the names, with no links to other resources. ECR uses this so that
+  # building the image repos never drags in the database (services below
+  # references the DB address). Must match the keys of services.
+  service_names = toset(["web", "accounts", "contributions", "portfolio", "projections"])
+
+  python_health =["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
 
   # One entry per container. ECR, logs, task definitions and services are all
   # generated from this map with for_each.

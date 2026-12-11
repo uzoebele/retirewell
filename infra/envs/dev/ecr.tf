@@ -4,7 +4,7 @@
 # deploy the SAME image ("build once, promote everywhere").
 
 resource "aws_ecr_repository" "svc" {
-  for_each = local.services
+  for_each = local.service_names
 
   name                 = "${var.project}/${each.key}"
   image_tag_mutability = "IMMUTABLE" # a tag can never be overwritten: what was tested is what runs
