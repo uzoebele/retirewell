@@ -10,7 +10,7 @@ resource "aws_ecs_service" "backend" {
   name            = each.key
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.svc[each.key].arn
-  desired_count   = var.desired_count
+  desired_count   = each.value.desired_count
   launch_type     = "FARGATE"
 
   # Rolling deploy: start new tasks before stopping old ones; if the new

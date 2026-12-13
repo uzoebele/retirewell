@@ -13,52 +13,57 @@ locals {
   # references the DB address). Must match the keys of services.
   service_names = toset(["web", "accounts", "contributions", "portfolio", "projections"])
 
-  python_health =["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+  python_health = ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
 
   # One entry per container. ECR, logs, task definitions and services are all
   # generated from this map with for_each.
   services = {
     web = {
-      port   = 8080
-      cpu    = 256
-      memory = 512
-      db     = false
-      health = ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
-      env    = {}
+      port          = 8080
+      cpu           = 256
+      memory        = 512
+      db            = false
+      desired_count = 1
+      health        = ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      env           = {}
     }
     accounts = {
-      port   = 8000
-      cpu    = 256
-      memory = 512
-      db     = true
-      health = local.python_health
-      env    = { DATABASE_URL = local.database_url }
+      port          = 8000
+      cpu           = 256
+      memory        = 512
+      desired_count = 2
+      db            = true
+      health        = local.python_health
+      env           = { DATABASE_URL = local.database_url }
     }
     contributions = {
-      port   = 8000
-      cpu    = 256
-      memory = 512
-      db     = true
-      health = local.python_health
+      port          = 8000
+      cpu           = 256
+      memory        = 512
+      desired_count = 1
+      db            = true
+      health        = local.python_health
       env = {
         DATABASE_URL = local.database_url
         ACCOUNTS_URL = "http://accounts:8000"
       }
     }
     portfolio = {
-      port   = 8000
-      cpu    = 256
-      memory = 512
-      db     = true
-      health = local.python_health
-      env    = { DATABASE_URL = local.database_url }
+      port          = 8000
+      cpu           = 256
+      memory        = 512
+      desired_count = 1
+      db            = true
+      health        = local.python_health
+      env           = { DATABASE_URL = local.database_url }
     }
     projections = {
-      port   = 8000
-      cpu    = 256
-      memory = 512
-      db     = false
-      health = local.python_health
+      port          = 8000
+      cpu           = 512
+      memory        = 1024
+      desired_count = 1
+      db            = false
+      health        = local.python_health
       env = {
         ACCOUNTS_URL      = "http://accounts:8000"
         CONTRIBUTIONS_URL = "http://contributions:8000"
