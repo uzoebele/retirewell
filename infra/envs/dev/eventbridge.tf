@@ -28,6 +28,10 @@ resource "aws_cloudwatch_event_target" "task_stopped_to_sns" {
   arn  = aws_sns_topic.alerts.arn
 
   # Pull the useful fields out of the event and build a readable message.
+  #
+  # The message MUST use Chatbot's "custom notification" JSON shape.
+  # A plain text string reaches SNS fine but Chatbot silently drops it,
+  # so it never shows up in Slack (we found 94 lost alerts this way).
   input_transformer {
     input_paths = {
       service = "$.detail.group" # e.g. "service:accounts"
@@ -35,6 +39,16 @@ resource "aws_cloudwatch_event_target" "task_stopped_to_sns" {
       reason  = "$.detail.stoppedReason"
       task    = "$.detail.taskArn"
     }
-    input_template = "\"ECS task stopped unexpectedly. <service>. Code: <code>. Reason: <reason>. Task: <task>\""
+    input_template = <<-EOT
+      {
+        "version": "1.0",
+        "source": "custom",
+        "content": {
+          "textType": "client-markdown",
+          "title": ":rotating_light: ECS task stopped unexpectedly",
+          "description": "*Service:* <service>\n*Code:* <code>\n*Reason:* <reason>\n*Task:* <task>"
+        }
+      }
+    EOT
   }
 }
