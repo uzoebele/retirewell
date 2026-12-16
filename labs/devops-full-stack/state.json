@@ -1,0 +1,29 @@
+﻿{
+    "LabId":  "devops-full-20261215",
+    "Region":  "us-east-1",
+    "Account":  "669977209932",
+    "InstanceId":  "i-052f9a81e13933d66",
+    "VpcId":  "vpc-00682a1c8be8dbde0",
+    "OriginalSecurityGroups":  [
+                                   "sg-014a671a5a44d1315"
+                               ],
+    "Status":  "paused-ec2-stopped-network-deleted",
+    "CreatedAtUTC":  "2026-12-15T20:28:41.5168987Z",
+    "AppDeploymentCommandId":  "44624951-e89e-44f1-8db5-68a318631e92",
+    "StackId":  "arn:aws:cloudformation:us-east-1:669977209932:stack/devops-full-20261215/4866dd70-f8c6-11f1-9a3d-0affd4dfcc1d",
+    "LocalSmokeCommandId":  "21b69286-6d0e-4747-be89-86147e32be9a",
+    "Outputs":  {
+                    "Url":  "http://devops-full-20261215-650478363.us-east-1.elb.amazonaws.com",
+                    "AppSecurityGroupId":  "sg-05d7da5fe6a14024d",
+                    "AlbSecurityGroupId":  "sg-0bf54e9fe9d51969d",
+                    "CreatedSubnetId":  "subnet-0ac32b77a95ed3791",
+                    "TargetGroupArn":  "arn:aws:elasticloadbalancing:us-east-1:669977209932:targetgroup/devops-full-20261215-tg/a83911aa5c6975dc",
+                    "LoadBalancerArn":  "arn:aws:elasticloadbalancing:us-east-1:669977209932:loadbalancer/app/devops-full-20261215/4fec8b355a8d4811"
+                },
+    "PublicSmokeCommandId":  "c8838f92-c1af-4c6b-883e-2166572b0035",
+    "VerifiedAtUTC":  "2026-12-15T20:34:20.5477916Z",
+    "StopRequestedAtUTC":  "2026-12-16T03:24:08.0621889Z",
+    "NewAwsResourcesDeleted":  true,
+    "AppAndDataPreserved":  true,
+    "PausedAtUTC":  "2026-12-16T03:26:45.1763802Z"
+}
