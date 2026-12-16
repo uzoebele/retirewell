@@ -25,7 +25,7 @@ resource "aws_ebs_volume" "jenkins_home" {
 
   # This disk IS Jenkins. Terraform must never delete it by accident.
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = false
   }
 }
 

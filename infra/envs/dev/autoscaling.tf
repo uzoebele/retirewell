@@ -26,3 +26,33 @@ resource "aws_appautoscaling_policy" "web_cpu" {
     scale_in_cooldown  = 300 # fire slow
   }
 }
+# Night: web off (saves money while nobody works)
+resource "aws_appautoscaling_scheduled_action" "web_night" {
+  name               = "${local.name}-web-night"
+  service_namespace  = aws_appautoscaling_target.web.service_namespace
+  resource_id        = aws_appautoscaling_target.web.resource_id
+  scalable_dimension = aws_appautoscaling_target.web.scalable_dimension
+  schedule           = "cron(0 19 ? * MON-FRI *)"
+  timezone           = "America/New_York"
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+# Morning: web back on (saves money while nobody works)
+resource "aws_appautoscaling_scheduled_action" "web_morning" {
+  name               = "${local.name}-web-morning"
+  service_namespace  = aws_appautoscaling_target.web.service_namespace
+  resource_id        = aws_appautoscaling_target.web.resource_id
+  scalable_dimension = aws_appautoscaling_target.web.scalable_dimension
+  schedule           = "cron(0 08 ? * MON-FRI *)"
+  timezone           = "America/New_York"
+
+  scalable_target_action {
+    min_capacity = 1
+    max_capacity = 3
+  }
+
+ depends_on = [aws_appautoscaling_scheduled_action.web_night]
+}
