@@ -9,3 +9,4 @@ __pycache__/
 infra/account/build/
 *.tfplan
 practice.txt
+labs/
