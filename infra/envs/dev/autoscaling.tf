@@ -54,5 +54,5 @@ resource "aws_appautoscaling_scheduled_action" "web_morning" {
     max_capacity = 3
   }
 
- depends_on = [aws_appautoscaling_scheduled_action.web_night]
+  depends_on = [aws_appautoscaling_scheduled_action.web_night]
 }
