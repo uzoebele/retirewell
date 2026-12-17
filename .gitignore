@@ -10,3 +10,4 @@ infra/account/build/
 *.tfplan
 practice.txt
 labs/
+git-drill/
