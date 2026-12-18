@@ -1,6 +1,7 @@
 # CI: prove the code is good, then build an image per service.
 #   Pull request -> test, scan, build          (nothing is pushed)
-#   Merge to main -> test, scan, build, push to ECR, tagged with the commit SHA
+#   Merge to main -> test, scan, build, push to ECR, tagged with the commit SHA,
+#                    then the bot opens a PR that deploys that tag to dev
 name: RetireWell CI (ECS)
 
 on:
@@ -154,3 +155,80 @@ jobs:
           DIGEST=$(aws ecr describe-images --repository-name "$REPO" --image-ids imageTag="$TAG" \
                    --query 'imageDetails[0].imageDigest' --output text)
           echo "| $SERVICE | \`$TAG\` | \`$DIGEST\` |" >> "$GITHUB_STEP_SUMMARY"
+
+  # 4. Deploy PR (GitOps): the bot opens a PR that sets image_tag in dev's
+  #    terraform.tfvars to the tag just pushed. A human reviews and merges it,
+  #    then `terraform apply` deploys it. Nobody types a tag by hand.
+  deploy-pr:
+    name: Open deploy PR (dev)
+    needs: [build] # only if all 5 images were pushed
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # push the deploy/... branch
+      pull-requests: write # open the PR
+      actions: write       # start CI on that branch (last step)
+    env:
+      TFVARS: infra/envs/dev/terraform.tfvars
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # history, to see what this push changed
+
+      # Merging a deploy PR is itself a push to main. Without this check the bot
+      # would open a new deploy PR for that merge, forever.
+      - name: Did this push change any service code?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "Manual run: always open a deploy PR"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^services/'; then
+            echo "Service code changed: open a deploy PR"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No service code changed (Terraform-only or a deploy PR): nothing to deploy"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the deploy PR
+        if: steps.changed.outputs.deploy == 'true'
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          BRANCH="deploy/dev-$TAG"
+          CURRENT=$(awk -F'"' '/^image_tag/ {print $2}' "$TFVARS")
+
+          if [ "$CURRENT" = "$TAG" ]; then echo "Dev is already on $TAG"; exit 0; fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "$BRANCH already exists (re-run?), not opening another PR"; exit 0
+          fi
+
+          # Change the one line, and fail loudly if it didn't change.
+          sed -i "s/^image_tag = \".*\"/image_tag = \"$TAG\"/" "$TFVARS"
+          grep -q "^image_tag = \"$TAG\"" "$TFVARS" || { echo "Could not update image_tag in $TFVARS"; exit 1; }
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "deploy(dev): image_tag $CURRENT -> $TAG"
+          git push origin "$BRANCH"
+
+          gh pr create --base main --head "$BRANCH" \
+            --title "deploy(dev): image_tag $CURRENT -> $TAG" \
+            --body "Opened by CI after pushing all 5 images tagged \`$TAG\` to ECR.
+
+          - Code in this release: https://github.com/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG
+          - Image digests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          **To deploy:** review, merge, then run \`terraform apply\` in \`infra/envs/dev\`."
+
+          # GitHub doesn't start workflows for PRs opened with the bot's own token
+          # (its loop guard), so the PR's checks would wait forever. A manual run
+          # on the branch is allowed, and its checks count for the PR.
+          gh workflow run ci.yml --ref "$BRANCH"
+          echo "Opened deploy PR: $CURRENT -> $TAG" >> "$GITHUB_STEP_SUMMARY"
