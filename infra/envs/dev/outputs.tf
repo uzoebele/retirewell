@@ -8,6 +8,16 @@ output "app_url" {
   value       = "https://${var.app_domain}"
 }
 
+output "grafana_url" {
+  description = "Grafana (Cognito login first, then Grafana's own login: user admin)."
+  value       = "https://${local.grafana_domain}"
+}
+
+output "grafana_admin_secret" {
+  description = "Secrets Manager secret holding Grafana's admin password (the value itself is never output)."
+  value       = aws_secretsmanager_secret.grafana_admin.name
+}
+
 output "ecs_cluster_name" {
   value = aws_ecs_cluster.main.name
 }

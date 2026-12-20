@@ -61,7 +61,11 @@ resource "aws_cognito_user_pool_client" "alb" {
   supported_identity_providers         = ["COGNITO"]
 
   # Where Cognito sends users back after login: a fixed path the ALB handles.
-  callback_urls = ["https://${var.app_domain}/oauth2/idpresponse"]
+  # One per site behind the login: the app and Grafana.
+  callback_urls = [
+    "https://${var.app_domain}/oauth2/idpresponse",
+    "https://${local.grafana_domain}/oauth2/idpresponse",
+  ]
 
   prevent_user_existence_errors = "ENABLED" # don't reveal which emails have accounts
 }
