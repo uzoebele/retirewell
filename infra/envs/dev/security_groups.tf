@@ -36,6 +36,12 @@ resource "aws_security_group" "redis" {
   vpc_id      = aws_vpc.main.id
 }
 
+resource "aws_security_group" "grafana" {
+  name        = "${local.name}-grafana"
+  description = "Grafana tasks (and its DB setup task): only from the load balancer"
+  vpc_id      = aws_vpc.main.id
+}
+
 # --- Inbound rules -----------------------------------------------------------
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
@@ -92,6 +98,25 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
   description                  = "Postgres from backend services"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "grafana_from_alb" {
+  security_group_id            = aws_security_group.grafana.id
+  referenced_security_group_id = aws_security_group.alb.id
+  from_port                    = 3000
+  to_port                      = 3000
+  ip_protocol                  = "tcp"
+  description                  = "From the load balancer"
+}
+
+# Grafana keeps its users, settings and dashboards in its OWN database on RDS.
+resource "aws_vpc_security_group_ingress_rule" "db_from_grafana" {
+  security_group_id            = aws_security_group.db.id
+  referenced_security_group_id = aws_security_group.grafana.id
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+  description                  = "Postgres from Grafana"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "redis_from_app" {
   security_group_id            = aws_security_group.redis.id
   referenced_security_group_id = aws_security_group.app.id
@@ -107,9 +132,10 @@ resource "aws_vpc_security_group_ingress_rule" "redis_from_app" {
 
 resource "aws_vpc_security_group_egress_rule" "all" {
   for_each = {
-    alb = aws_security_group.alb.id
-    web = aws_security_group.web.id
-    app = aws_security_group.app.id
+    alb     = aws_security_group.alb.id
+    web     = aws_security_group.web.id
+    app     = aws_security_group.app.id
+    grafana = aws_security_group.grafana.id # ECR, secrets, logs, CloudWatch API
   }
 
   security_group_id = each.value

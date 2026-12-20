@@ -2,4 +2,4 @@
 aws_region = "eu-west-2"
 project    = "retirewell"
 
-services = ["web", "accounts", "contributions", "portfolio", "projections"]
+services = ["web", "accounts", "contributions", "portfolio", "projections", "grafana"]

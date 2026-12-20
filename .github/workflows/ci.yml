@@ -100,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [web, accounts, contributions, portfolio, projections]
+        service: [web, accounts, contributions, portfolio, projections, grafana]
     env:
       SERVICE: ${{ matrix.service }}
       PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
@@ -161,7 +161,7 @@ jobs:
   #    then `terraform apply` deploys it. Nobody types a tag by hand.
   deploy-pr:
     name: Open deploy PR (dev)
-    needs: [build] # only if all 5 images were pushed
+    needs: [build] # only if every image was pushed
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -220,7 +220,7 @@ jobs:
 
           gh pr create --base main --head "$BRANCH" \
             --title "deploy(dev): image_tag $CURRENT -> $TAG" \
-            --body "Opened by CI after pushing all 5 images tagged \`$TAG\` to ECR.
+            --body "Opened by CI after pushing every image tagged \`$TAG\` to ECR.
 
           - Code in this release: https://github.com/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG
           - Image digests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
