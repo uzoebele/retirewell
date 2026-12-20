@@ -1,0 +1,13 @@
+# The CloudWatch data source, created at startup. No keys: authType "default"
+# means Grafana uses the ECS task role (see infra/envs/dev/grafana.tf).
+apiVersion: 1
+
+datasources:
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    isDefault: true
+    editable: false # change it in Git, not in the UI
+    jsonData:
+      authType: default
+      defaultRegion: eu-west-2

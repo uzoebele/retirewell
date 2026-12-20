@@ -1,0 +1,12 @@
+# Load every dashboard JSON in /etc/grafana/dashboards into a "RetireWell"
+# folder. UI edits are blocked: to change a dashboard, change the file in a PR.
+apiVersion: 1
+
+providers:
+  - name: retirewell
+    folder: RetireWell
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards
