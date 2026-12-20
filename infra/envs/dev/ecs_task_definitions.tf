@@ -20,7 +20,7 @@ resource "aws_ecs_task_definition" "svc" {
 
   container_definitions = jsonencode([{
     name      = each.key
-    image     = "${aws_ecr_repository.svc[each.key].repository_url}:${var.image_tag}"
+    image     = "${data.aws_ecr_repository.svc[each.key].repository_url}:${var.image_tag}"
     essential = true
 
     portMappings = [{

@@ -8,11 +8,6 @@ output "app_url" {
   value       = "https://${var.app_domain}"
 }
 
-output "ecr_repository_urls" {
-  description = "Where Jenkins pushes each service's image."
-  value       = { for k, repo in aws_ecr_repository.svc : k => repo.repository_url }
-}
-
 output "ecs_cluster_name" {
   value = aws_ecs_cluster.main.name
 }
