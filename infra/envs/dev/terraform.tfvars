@@ -13,7 +13,7 @@ app_domain         = "retirewell-dev.migrationent-lab.click"
 # The image version running in dev: a commit SHA the pipeline pushed to ECR.
 # Git is the source of truth, so deploying = changing this line in a PR.
 # Don't edit it by hand: after each push to ECR, CI's bot opens that PR.
-image_tag = "0738810"
+image_tag = "32e299f"
 
 desired_count     = 1
 db_instance_class = "db.t4g.micro"
